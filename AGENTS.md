@@ -46,3 +46,4 @@ node qa/run.mjs   # 全部の問題の答えを、gen.js とは別に持った�
 - PR の作り方・マージの仕方は satou-aaaaa/shared-workflows の `routines/pr.md`、全体のきまりは `routines/common.md` に従う。
 - CI の部品は shared-workflows の共通部品を呼ぶ。リポジトリ側の .github/workflows には呼び出しと設定値だけを書く。
 - Claude 以外の AI・人が作業するときは、shared-workflows の `routines/tool-map.md` と `routines/without-claude.md` を読む。
+- 2026-12-24 に上級の種類を4→7に足した（評決の人数・なれない人の区分・過料になるもの）。新しい3つには `since:"2026-12-24"` を付けてあり、それ以前の日の今日の5問・上級は変わらない（QA が見る）。2026-12-24 から上級は `hardPick` で回して前の日と重ならない。どれも既存の表（PEOPLE・BACHI）と、e-Gov で確かめた法2条2項・法67条1項（双方の意見を含む過半数）・法112条だけを使い、新しい事実は足していない。
