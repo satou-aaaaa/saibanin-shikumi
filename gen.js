@@ -275,6 +275,23 @@
     return add("kumi", id, { scene: Q("用語と意味の組み合わせで、正しいのは？"), opts: [`${x.n}：${short(x.w)}`, ...ys.map((y, j) => `${y.n}：${short(ws[j])}`)], ans: `${x.n}：${short(x.w)}`, at: at(...four), src: [x.r],
       why: `${x.n}は「${short(x.w)}」。ほかの3つは、意味を入れかえてあります。` }); });
 
+  // ── むずかしい（2026-12-24 から出す。KINDS の since）──
+  // 評決：有罪に賛成する人数で、有罪と決められるか。法67条1項は「構成裁判官及び裁判員の双方の意見を含む合議体の員数の過半数」（原則の組は裁判官3人・裁判員6人の9人。法2条2項）
+  const HK = ["有罪と決められる", "賛成が過半数（5人）に届かず、決められない", "過半数でも、裁判官の賛成が1人もなく、決められない", "全員一致ではないので、決められない"];
+  for (let a = 0; a <= 3; a++) for (let b = 0; b <= 6; b++) { const t = a + b; if (t < 3) continue;
+    const ans = t < 5 ? HK[1] : a >= 1 && b >= 1 ? HK[0] : HK[2];
+    add("hyoketsu", `${a}-${b}`, { scene: Q(`有罪に賛成するのは、裁判官${a}人・裁判員${b}人（合わせて${t}人）。裁判官3人・裁判員6人の組で、有罪と決められる？`), opts: HK.slice(), ans, at: [ti("評決")], src: ["hou"],
+      why: ans === HK[0] ? `賛成${t}人で過半数（5人）以上。裁判官も裁判員も入っています（法67条1項）。` : ans === HK[1] ? `賛成${t}人は過半数（5人）に届きません（法67条1項）。` : `賛成${t}人は過半数でも、裁判官が入っていません。双方の意見を含む過半数が必要です（法67条1項）。` }); }
+  // なれない人の区分から人をえらぶ（欠格・就職禁止・不適格。辞退は「jitai」）
+  const KSAY = { k: "どの事件でもなれない", s: "その立場の間はなれない", f: "その事件だけなれない" };
+  loop("jiyu", 40, (R, id) => { const c = ["k", "s", "f", "s"][Math.floor(R() * 4)], P1 = PEOPLE.filter((x) => x.c === c), x = P1[Math.floor(R() * P1.length)], ds = pickN(R, PEOPLE.filter((y) => y.c !== c && !pnear(x, y)), 3);
+    return add("jiyu", id, { scene: Q(`次のうち、「${KTERM[c]}」（${KSAY[c]}）に当たる人は？`), opts: [x.p, ...ds.map((d) => d.p)], ans: x.p, at: [ti(KTERM[c])], src: [x.r],
+      why: `${x.a}の${KTERM[c]}です。ほかの3人は、別の区分です。` }); });
+  // 過料（刑罰でないお金の制裁）になるのはどれか（法112条1号・3号。ほかは拘禁刑・罰金の刑罰）
+  const KA = ["呼び出された候補者が、正当な理由なく来なかったとき", "裁判員が、正当な理由なく宣誓を拒んだとき"], KB = ["裁判員が、評議の秘密など職務上知った秘密を漏らしたとき", "裁判員に、職務について請託（頼みごと）をしたとき", "裁判員を威迫したとき（おどしたとき）", "裁判員だった人が、評議の経過を漏らしたとき", "検察官・弁護人・被告人が、裁判員候補者の氏名などを漏らしたとき"];
+  KA.forEach((x, i) => { for (let p = 0; p < 5; p++) for (let q = p + 1; q < 5; q++) for (let r = q + 1; r < 5; r++) {
+    add("kaken", `${i}-${p}${q}${r}`, { scene: Q("次のうち、刑罰ではなく、お金の制裁（過料）になるのは？"), opts: [x, KB[p], KB[q], KB[r]], ans: x, at: [ti("過料")], src: ["hou"], why: `${i ? "法112条3号" : "法112条1号"}で過料です。ほかの3つは拘禁刑や罰金の刑罰です。` }); } });
+
   // 種類：id・難しさ・帳に出す名前・見るところ（ヒント1）
   const KINDS = [
     { id: "yogo", lv: 0, name: "言葉をあてる", look: "だれが・何を・いつするかの話かを考えましょう。" },
@@ -289,10 +306,13 @@
     { id: "bachi", lv: 2, name: "罰のきまり", look: "来ない・宣誓を拒むは刑罰でない過料。秘密や請託は刑罰です。" },
     { id: "narabe", lv: 2, name: "手続きの順", look: "まず、いちばんはじめに来るものを決めましょう。" },
     { id: "kumi", lv: 2, name: "正しい組み合わせ", look: "言葉と意味が合っているかを、1つずつ確かめましょう。" },
+    { id: "hyoketsu", lv: 2, name: "評決の人数", since: "2026-12-24", look: "9人の過半数は5人。裁判官も裁判員も1人以上必要です。" },
+    { id: "jiyu", lv: 2, name: "なれない人の区分", since: "2026-12-24", look: "欠格＝どの事件でも、就職禁止＝その立場の間、不適格＝その事件だけ。" },
+    { id: "kaken", lv: 2, name: "過料になるもの", since: "2026-12-24", look: "来ない・宣誓を拒むは刑罰でない過料。秘密や請託は刑罰です。" },
   ];
   B.forEach((q) => { q.lv = KINDS.find((k) => k.id === q.kind).lv; });
   const BY = Object.fromEntries(KINDS.map((k) => [k.id, k]));
-  const kindsOf = (lv) => KINDS.filter((k) => k.lv === lv).map((k) => k.id);
+  const kindsOf = (lv, date) => KINDS.filter((k) => k.lv === lv && (!date || !k.since || k.since <= date)).map((k) => k.id); // since の種類は、その日から今日の問題・上級に出す（過去の日の問題を変えない）
   const BANK = Object.fromEntries(B.map((q) => [q.key, q]));
   const keysOf = (kind) => B.filter((q) => q.kind === kind).map((q) => q.key);
   // key から問題を作る（選び肢の並びは key の種で混ぜる。区分の問題は並びを変えない）
@@ -302,14 +322,21 @@
     return { tag, kind: q.kind, lv: k.lv, name: k.name, look: k.look, scene: q.scene, text: q.text || "", opts, ans: q.ans, why: q.why, at: q.at, src: q.src.map((s) => (Array.isArray(s) ? s : SRC[s])) };
   }
   const pickKey = (R, kind) => { const ks = keysOf(kind); return ks[Math.floor(R() * ks.length)]; };
+  // part:hardPick:begin（shared-workflows の template/parts/data/hardPick.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
+  function hardPick(date, pool, extra, n) { const ord = (a) => a.slice().sort((x, y) => seedOf("hard-order:" + x) - seedOf("hard-order:" + y)), p = ord(pool), e = ord(extra || []); while (p.length < 2 * n && e.length) p.push(e.shift()); const s = (Math.floor(Date.parse(date) / 864e5) * n) % p.length; return Array.from({ length: Math.min(n, p.length) }, (_, i) => p[(s + i) % p.length]); }
+  // part:hardPick:end
+  // 2026-12-24 から上級の種類は前の日と重ならないよう回して選ぶ（上級が4種類で前の日と74%同じだった。種類を足して7つにした）。今日のむずかしい1問は上級の3種類のほかから選ぶ。過去の日の問題は変えない
+  const HARD_ROT_FROM = "2026-12-24";
+  const hardWin = (date) => hardPick(date, kindsOf(2, date), kindsOf(1, date), 3);
   // 今日の5問：やさしい2・ふつう2・むずかしい1（種類は重ねない）。日付の種で決まり、だれでも同じ
   function dailyTags(date) {
-    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0), 2), m = pickN(R, kindsOf(1), 2), h = pickN(R, kindsOf(2), 1);
+    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0), 2), m = pickN(R, kindsOf(1), 2), h = pickN(R, date >= HARD_ROT_FROM ? kindsOf(2, date).filter((x) => !hardWin(date).includes(x)) : kindsOf(2, date), 1);
     return [...e, ...m, ...h].map((k) => pickKey(R, k));
   }
   // 上級：むずかしい3問（今日のむずかしいと別の種類）
   function hardTags(date) {
-    const dh = BANK[dailyTags(date)[4]].kind, R = rng(seedOf("hard:" + date)), h = pickN(R, kindsOf(2).filter((x) => x !== dh), 3);
+    if (date >= HARD_ROT_FROM) { const R2 = rng(seedOf("hard:" + date)); return hardWin(date).map((k) => pickKey(R2, k)); }
+    const dh = BANK[dailyTags(date)[4]].kind, R = rng(seedOf("hard:" + date)), h = pickN(R, kindsOf(2, date).filter((x) => x !== dh), 3);
     return h.map((k) => pickKey(R, k));
   }
   const G = { KINDS, BY, LV, SRC, TERMS, NEAR, PEOPLE, KUBUN, SAYS, SEQS, EASY, HARDF, PEN, BACHI, BANK, keysOf, kindsOf, seedOf, rng, make, dailyTags, hardTags, pickN };

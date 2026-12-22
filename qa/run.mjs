@@ -74,6 +74,10 @@ const FIRST_DAY = '[["seigo|1","jitai|12","imi|25-0","ayamari|3","kumi|32"],["na
     if (k === "seigo" || k === "ayamari") { const want = k === "seigo" ? 1 : 0; if (!P.opts.every((o) => o in TRUTH) || P.opts.filter((o) => TRUTH[o] === want).length !== 1 || TRUTH[P.ans] !== want) why.push("説明の答え"); }
     if (k === "ninzu" || k === "kazu") { const m = FT.find(([a]) => t.startsWith(a)); if (!m || P.ans !== m[1]) why.push("数の答え"); }
     if (k === "bachi") { const m = PT.filter(([a]) => t.includes(a)); if (m.length !== 1 || P.ans !== m[0][1]) why.push("罰の答え"); }
+    if (k === "hyoketsu") { const m = t.match(/^有罪に賛成するのは、裁判官(\d)人・裁判員(\d)人（合わせて(\d)人）。/), a = +m[1], b = +m[2], tt = a + b, H = ["有罪と決められる", "賛成が過半数（5人）に届かず、決められない", "過半数でも、裁判官の賛成が1人もなく、決められない", "全員一致ではないので、決められない"]; // 法67条1項：双方の意見を含む過半数（9人なら5人以上）
+      const want = tt >= 5 && a >= 1 && b >= 1 ? H[0] : tt < 5 ? H[1] : H[2]; if (!m || +m[3] !== tt || P.ans !== want || P.opts.filter((o) => o === want).length !== 1 || P.opts.join() === "" || H.some((o) => !P.opts.includes(o))) why.push("評決の答え"); }
+    if (k === "jiyu") { const c = { 欠格事由: "k", 就職禁止事由: "s", 不適格事由: "f" }[quoted(t)], pe = (o) => G.PEOPLE.find((x) => x.p === o); if (!c || !P.opts.every(pe) || P.opts.filter((o) => catOf(pe(o).a) === c).length !== 1 || catOf(pe(P.ans).a) !== c) why.push("区分から人の答え"); }
+    if (k === "kaken") { const hit = P.opts.map((o) => PT.filter(([a]) => o.includes(a))); if (hit.some((h) => h.length !== 1) || hit.filter((h) => h[0][1] === "10万円以下の過料").length !== 1 || PT.find(([a]) => P.ans.includes(a))[1] !== "10万円以下の過料") why.push("過料の答え"); }
     if (k === "tsugi") { const m = t.match(/^(.+)の流れで、「(.+)」の(次|前)は？$/), x = m && SQ[m[1]], j = x ? x.indexOf(m[2]) : -1; if (j < 0 || P.ans !== x[j + (m[3] === "次" ? 1 : -1)]) why.push("次・前の答え"); }
     if (k === "narabe") { const x = SQ[(t.match(/^(.+)の流れで、/) || [])[1]] || [], ok = P.opts.filter((o) => { const v = o.split(" → ").map((y) => x.indexOf(y)); return v.length === 3 && v.every((n) => n >= 0) && v[0] < v[1] && v[1] < v[2]; }); if (ok.length !== 1 || ok[0] !== P.ans) why.push(`並びの答え（${ok.join("/")}）`); }
     if (k === "kumi") { const ps = P.opts.map((o) => o.split("：")), good = ps.filter(([n, w]) => TN[n] && short(TN[n].w) === w); if (good.length !== 1 || P.ans !== good[0].join("：") || conf(ps.map(([n]) => n))) why.push("組み合わせの答え"); }
@@ -85,7 +89,7 @@ const FIRST_DAY = '[["seigo|1","jitai|12","imi|25-0","ayamari|3","kumi|32"],["na
   check("問題：とことん・練習で出る問題は400問以上（好きなだけ遊んでも、すぐに同じ問題にならない）", all.length >= 400, all.length);
   const per = G.KINDS.map((k) => [k.id, G.keysOf(k.id).length]).filter(([, n]) => n < 12);
   check("問題：どの種類も12問以上ある", per.length === 0, per.join(" "));
-  check("問題：種類は12（やさしい4・ふつう4・むずかしい4）", G.KINDS.length === 12 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "4,4,4", [0, 1, 2].map((l) => G.kindsOf(l).length).join());
+  check("問題：種類は15（やさしい4・ふつう4・むずかしい7。むずかしい3つは 2026-12-24 から）", G.KINDS.length === 15 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "4,4,7" && G.kindsOf(2, "2026-12-23").length === 4 && G.kindsOf(2, "2026-12-24").length === 7, [0, 1, 2].map((l) => G.kindsOf(l).length).join());
   check("知らない key（constructor など）は問題にしない", G.make("constructor") === null && G.make("__proto__") === null && G.make("toString") === null);
   const longLook = G.KINDS.filter((k) => [...k.look].length > 45).map((k) => k.id);
   check("ヒントは45字以内（やさしい日本語。一文を短く）", !longLook.length, longLook.join(","));
@@ -95,20 +99,21 @@ const FIRST_DAY = '[["seigo|1","jitai|12","imi|25-0","ayamari|3","kumi|32"],["na
 }
 {
   // 今日の5問・上級の組み方（3年分）
-  const bad = [], cover = new Set(); let sameAsPrev = 0, prev = "";
+  const bad = [], cover = new Set(); let sameAsPrev = 0, prev = "", prevHk = [];
   const d0 = Date.parse("2026-11-07");
   const kd = (t) => G.BANK[t].kind;
   for (let i = 0; i < 365 * 3; i++) {
     const d = new Date(d0 + i * 864e5).toISOString().slice(0, 10), dl = G.dailyTags(d), hl = G.hardTags(d);
     const dk = dl.map(kd), hk = hl.map(kd);
     if (dl.length !== 5 || new Set(dk).size !== 5 || dk.map((k) => G.BY[k].lv).join() !== "0,0,1,1,2") bad.push(d + " 今日");
-    if (hl.length !== 3 || new Set(hk).size !== 3 || hk.some((k) => G.BY[k].lv !== 2) || hk.includes(dk[4])) bad.push(d + " 上級");
+    if (hl.length !== 3 || new Set(hk).size !== 3 || (d >= "2026-12-24" ? hk.filter((k) => G.BY[k].lv === 2).length < 2 || hk.some((k) => G.BY[k].lv < 1) : hk.some((k) => G.BY[k].lv !== 2)) || hk.includes(dk[4]) || (d > "2026-12-24" && prevHk.some((k) => hk.includes(k)))) bad.push(d + " 上級");
+    prevHk = hk;
     if (JSON.stringify(dl) !== JSON.stringify(G.dailyTags(d))) bad.push(d + " 同じにならない");
     if (dl.join() === prev) sameAsPrev++; prev = dl.join();
     if (i < 60) [...dk, ...hk].forEach((k) => cover.add(k));
   }
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
-  check("2か月のうちに12種類が全部出る・前の日と同じ5問の日が無い", cover.size === 12 && sameAsPrev === 0, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
+  check("2か月のうちに15種類が全部出る・前の日と同じ5問の日が無い", cover.size === 15 && sameAsPrev === 0, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
   // 過去の日の問題を変えない：はじめの日の5問を控えと比べる（gen.js・BANK を変えたら、ここが落ちる）
   check("過去の日の問題が変わらない（第1回 2026-11-07 の5問と上級）", JSON.stringify([G.dailyTags("2026-11-07"), G.hardTags("2026-11-07")]) === FIRST_DAY, JSON.stringify([G.dailyTags("2026-11-07"), G.hardTags("2026-11-07")]));
 }
